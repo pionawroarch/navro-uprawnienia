@@ -1,0 +1,6 @@
+const V="upr-1.5.0";const F=["./", "index.html", "manifest.webmanifest", "icons/apple-180.png", "icons/icon-192.png", "icons/icon-512.png", "icons/maskable-512.png", "fonts/inter-latin-400-normal.woff2", "fonts/inter-latin-500-normal.woff2", "fonts/inter-latin-600-normal.woff2", "fonts/inter-latin-ext-400-normal.woff2", "fonts/inter-latin-ext-500-normal.woff2", "fonts/inter-latin-ext-600-normal.woff2", "fonts/poppins-latin-500-normal.woff2", "fonts/poppins-latin-600-normal.woff2", "fonts/poppins-latin-700-normal.woff2", "fonts/poppins-latin-ext-500-normal.woff2", "fonts/poppins-latin-ext-600-normal.woff2", "fonts/poppins-latin-ext-700-normal.woff2"];
+self.addEventListener("install",e=>{e.waitUntil(caches.open(V).then(c=>c.addAll(F)))});
+self.addEventListener("activate",e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==V).map(x=>caches.delete(x)))).then(()=>self.clients.claim()))});
+self.addEventListener("fetch",e=>{const r=e.request;if(r.method!=="GET"||new URL(r.url).origin!==location.origin)return;
+ if(r.mode==="navigate"){e.respondWith(fetch(r).then(x=>{const y=x.clone();caches.open(V).then(c=>c.put("index.html",y));return x}).catch(()=>caches.match("index.html")));return}
+ e.respondWith(caches.match(r).then(x=>x||fetch(r)))});

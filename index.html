@@ -53,19 +53,19 @@ a{color:var(--sandd)}
 <body>
 
 <style>
-header{background:var(--ink);color:var(--bg)}
+header{background:#000;color:#fff;border-bottom:1px solid #333}
 header .wrap{display:flex;align-items:center;gap:6px 16px;min-height:52px;flex-wrap:wrap}
 .logo{font-family:Poppins,sans-serif;font-weight:600;font-size:21px;letter-spacing:-.01em}
 .logo b{color:inherit;font-weight:600}
 .ver{font-size:13px;opacity:.7}
 nav{display:flex;gap:4px;overflow-x:auto;margin-left:auto}
 nav a{flex:none;color:inherit;text-decoration:none;padding:10px 12px;border-radius:8px;white-space:nowrap;font-size:15px;opacity:.8;min-height:44px;display:flex;align-items:center}
-nav a.on{background:var(--bg);color:var(--ink);opacity:1;font-weight:600}
+nav a.on{background:#fff;color:#000;opacity:1;font-weight:600}
 @media(max-width:700px){nav{margin-left:0;width:100%;padding-bottom:8px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;overflow:visible}nav a{justify-content:center;text-align:center;white-space:normal;line-height:1.2;padding:6px 4px;font-size:13.5px;min-height:40px}main{padding-top:12px!important}}
 body.focus header{display:none}body.focus main{padding-block:0!important}
 </style>
 <header><div class="wrap">
-  <div class="logo">navro<b>.</b> uprawnienia</div><span class="ver">v1.6.0</span>
+  <div class="logo">navro<b>.</b> uprawnienia</div><span class="ver">v1.6.1</span>
   <nav id="nav">
     <a href="#start">Start</a><a href="#nauka">Nauka testu</a><a href="#egzamin">Egzamin próbny</a><a href="#ustny">Część ustna</a><a href="#przepisy">Przepisy</a><a href="#baza">Moja baza</a>
   </nav>
@@ -91,11 +91,10 @@ section.v{display:none}section.v.on{display:block}
 
 <section class="v" id="v-start">
   <div class="hero">
-    <div class="card" style="background:var(--ink);color:var(--bg);border:0">
-      <div class="sm" style="opacity:.7">Do egzaminu (sesja letnia, 14 maja 2027, 10:00) zostało</div>
-      <div class="big" id="cd">—</div>
-      <p style="opacity:.85;margin:.6em 0 1em">Test: 60 pytań, 3 odpowiedzi do wyboru, 90 minut, próg 45 poprawnych (75%). Ustny: 60 minut, w tym do 25 minut przygotowania.</p>
-      <div class="row"><button class="snd" data-go="nauka">Ucz się dalej</button><button data-go="egzamin" style="background:transparent;color:inherit;border-color:currentColor">Egzamin próbny</button><button id="hEnd" style="background:transparent;color:inherit;border-color:currentColor">Bez końca</button></div>
+    <div class="card" style="background:#000;color:#fff;border-color:#333">
+      <h3>Egzamin</h3>
+      <p style="opacity:.85;margin:.2em 0 1em">Test: 60 pytań, 3 odpowiedzi do wyboru, 90 minut, próg 45 poprawnych (75%). Ustny: 60 minut, w tym do 25 minut przygotowania.</p>
+      <div class="row"><button data-go="nauka" style="background:#fff;color:#000;border-color:#fff;font-weight:600">Ucz się dalej</button><button data-go="egzamin" style="background:transparent;color:inherit;border-color:currentColor">Egzamin próbny</button><button id="hEnd" style="background:transparent;color:inherit;border-color:currentColor">Bez końca</button></div>
     </div>
     <div class="card">
       <h3>Twój postęp</h3>
@@ -1070,8 +1069,6 @@ document.addEventListener("click",e=>{const g=e.target.closest("[data-go]");if(g
 
 // ===== START =====
 function rStart(){
-  const d=Math.ceil((new Date(2027,4,14,10)-new Date())/864e5);
-  $("cd").textContent=d>0?d+" dni":"egzamin trwa lub minął";
   const mast=Q.filter(q=>st(q.id).b>=3).length,rev=Object.keys(S.weak).length;
   $("k1").textContent=mast;$("k2").textContent=rev;
   const h=S.hist[S.hist.length-1];$("k3").textContent=h?h.ok+"/"+h.n:"—";

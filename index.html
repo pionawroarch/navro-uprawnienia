@@ -30,7 +30,7 @@
 :root{color-scheme:light dark;--bg:light-dark(#ffffff,#000000);--pan:light-dark(#ffffff,#000000);--ink:light-dark(#000000,#ffffff);--mut:light-dark(#555555,#b0b0b0);--line:light-dark(#cfcfcf,#3a3a3a);--sand:var(--ink);--sandd:var(--ink);--sandl:light-dark(#f0f0f0,#1c1c1c);--ok:var(--ink);--okl:var(--sandl);--bad:var(--ink);--badl:var(--sandl)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+body{margin:0;overflow-wrap:break-word;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
 h1,h2,h3{font-family:Poppins,system-ui,sans-serif;font-weight:600;line-height:1.1;margin:0 0 .4em}
 button,select,input,textarea{font:inherit;color:inherit}
 button{cursor:pointer;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--pan);padding:0 16px}
@@ -61,11 +61,11 @@ header .wrap{display:flex;align-items:center;gap:6px 16px;min-height:52px;flex-w
 nav{display:flex;gap:4px;overflow-x:auto;margin-left:auto}
 nav a{flex:none;color:inherit;text-decoration:none;padding:10px 12px;border-radius:8px;white-space:nowrap;font-size:15px;opacity:.8;min-height:44px;display:flex;align-items:center}
 nav a.on{background:var(--bg);color:var(--ink);opacity:1;font-weight:600}
-@media(max-width:700px){nav{margin-left:0;width:100%;padding-bottom:6px}nav a{padding:8px 10px;font-size:14px}main{padding-top:12px!important}}
+@media(max-width:700px){nav{margin-left:0;width:100%;padding-bottom:8px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;overflow:visible}nav a{justify-content:center;text-align:center;white-space:normal;line-height:1.2;padding:6px 4px;font-size:13.5px;min-height:40px}main{padding-top:12px!important}}
 body.focus header{display:none}body.focus main{padding-block:0!important}
 </style>
 <header><div class="wrap">
-  <div class="logo">navro<b>.</b> uprawnienia</div><span class="ver">v1.5.2</span>
+  <div class="logo">navro<b>.</b> uprawnienia</div><span class="ver">v1.5.3</span>
   <nav id="nav">
     <a href="#start">Start</a><a href="#nauka">Nauka testu</a><a href="#egzamin">Egzamin próbny</a><a href="#ustny">Część ustna</a><a href="#przepisy">Przepisy</a><a href="#baza">Moja baza</a>
   </nav>
@@ -79,7 +79,9 @@ section.v{display:none}section.v.on{display:block}
 .big{font-family:Poppins,sans-serif;font-weight:600;font-size:clamp(34px,6vw,52px);line-height:1.05}
 .kpi{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:14px}
 .kpi div{background:var(--sandl);border:1px solid var(--line);border-radius:12px;padding:12px}
-.kpi b{display:block;font-family:Poppins,sans-serif;font-size:26px}
+.kpi b{display:block;font-family:Poppins,sans-serif;font-size:24px;line-height:1.2}
+.kpi span{display:block;font-size:13px;line-height:1.25;overflow-wrap:anywhere;hyphens:auto}
+@media(max-width:600px){.kpi{gap:6px}.kpi div{padding:10px 8px}}
 .bar{height:10px;border-radius:5px;background:var(--line);overflow:hidden}
 .bar i{display:block;height:100%;background:var(--sand)}
 .brow{display:grid;grid-template-columns:minmax(0,9em) minmax(0,1fr) 3.5em;gap:10px;align-items:center;margin:8px 0;font-size:14px}
@@ -97,7 +99,7 @@ section.v{display:none}section.v.on{display:block}
     </div>
     <div class="card">
       <h3>Twój postęp</h3>
-      <div class="kpi"><div><b id="k1">0</b><span class="sm">opanowanych</span></div><div><b id="k2">0</b><span class="sm">trudnych</span></div><div><b id="k3">—</b><span class="sm">ost. egzamin</span></div></div>
+      <div class="kpi"><div><b id="k1">0</b><span class="sm">opanowane</span></div><div><b id="k2">0</b><span class="sm">trudne</span></div><div><b id="k3">—</b><span class="sm">ost. egzamin</span></div></div>
       <div style="margin-top:14px" id="mastery"></div>
     </div>
   </div>
@@ -194,7 +196,7 @@ textarea{min-height:90px;resize:vertical}
 <style>
 .imp{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
 @media(max-width:800px){.imp{grid-template-columns:minmax(0,1fr)}}
-pre{background:var(--sandl);padding:12px;border-radius:10px;font-size:13px;white-space:pre-wrap}
+pre{overflow-wrap:anywhere;background:var(--sandl);padding:12px;border-radius:10px;font-size:13px;white-space:pre-wrap}
 .mine{font-size:14px;border-top:1px solid var(--line);padding:8px 0;display:flex;gap:10px;justify-content:space-between;align-items:center}
 .msg{font-size:14px;margin-top:8px;min-height:1.4em}
 </style>

@@ -1,4 +1,4 @@
-# navro. Uprawnienia (v1.5.0)
+# navro. uprawnienia (v1.5.1)
 
 Aplikacja PWA do nauki do egzaminu na uprawnienia budowlane w specjalności architektonicznej (projektowanie bez ograniczeń).
 

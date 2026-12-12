@@ -65,7 +65,7 @@ nav a.on{background:var(--bg);color:var(--ink);opacity:1;font-weight:600}
 body.focus header{display:none}body.focus main{padding-block:0!important}
 </style>
 <header><div class="wrap">
-  <div class="logo">navro<b>.</b> uprawnienia</div><span class="ver">v1.5.3</span>
+  <div class="logo">navro<b>.</b> uprawnienia</div><span class="ver">v1.6.0</span>
   <nav id="nav">
     <a href="#start">Start</a><a href="#nauka">Nauka testu</a><a href="#egzamin">Egzamin próbny</a><a href="#ustny">Część ustna</a><a href="#przepisy">Przepisy</a><a href="#baza">Moja baza</a>
   </nav>
@@ -132,7 +132,8 @@ section.v{display:none}section.v.on{display:block}
 .fxc{flex:1;padding:10px 0 12px}
 .fxb{position:sticky;bottom:0;background:var(--bg);border-top:2px solid var(--ink);padding:8px 0 calc(8px + env(safe-area-inset-bottom));display:flex;gap:8px}
 .fxb button{flex:1;min-height:48px}
-.fxb.col,.col{display:flex;flex-direction:column;gap:8px}.col button{width:100%;min-height:48px}
+.fxb.col,.col{display:flex;flex-direction:column;gap:8px}
+.wl{display:flex;flex-direction:column;gap:6px}.wl button{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;padding:8px 12px;min-height:48px;line-height:1.35;font-size:15px}.col button{width:100%;min-height:48px}
 .filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:10px;margin-bottom:16px}
 .filters label{font-size:13px;color:var(--mut)}
 </style>
@@ -1055,7 +1056,12 @@ const CATN={p:"Przepisy",b:"BHP",k:"KPA"};
 
 // ===== ROUTING =====
 const views=["start","nauka","egzamin","ustny","przepisy","baza"];
-function route(){fx(false);const h=location.hash.slice(1);const v=views.includes(h)?h:"start";
+let CV="start",inSub=false;
+function subActive(){return CV==="egzamin"?!!(EX||EN||WL):CV==="ustny"?!!OR:CV==="nauka"?!$("flt").hidden:false}
+function ensureSub(){if(!inSub&&subActive()){inSub=true;history.pushState({sub:1},"")}}
+function backStep(){if(CV==="egzamin"){if(WL){if(WL.i>=0)WL.i=-1;else WL=null}else if(EN){lastEnd={ok:EN.ok,n:EN.n,best:EN.best};EN=null}else if(EX){if(EX.done){if(EX.rv>=0)EX.rv=-1;else EX=null}else if(EX.grid)EX.grid=0;else if(EX.confirm)EX.confirm=0;else if(EX.quit)EX.quit=0;else EX.quit=1}rExam()}else if(CV==="ustny"){clearInterval(otick);OR=null;fx(false);rOral()}else if(CV==="nauka"){$("flt").hidden=true}}
+addEventListener("popstate",()=>{if(!inSub)return;inSub=false;if(subActive()){backStep();ensureSub()}else history.back()});
+function route(){fx(false);const h=location.hash.slice(1);const v=views.includes(h)?h:"start";CV=v;
   for(const x of views)$("v-"+x).classList.toggle("on",x===v);
   for(const a of $("nav").children)a.classList.toggle("on",a.getAttribute("href")==="#"+v);
   ({start:rStart,nauka:()=>{if(!cur)nextQ();else rLearn()},egzamin:rExam,ustny:rOral,przepisy:rActs,baza:rBase})[v]();window.scrollTo(0,0)}
@@ -1100,18 +1106,19 @@ function rLearn(){const el=$("learn");fx(true);
   <div class="fxb"><button class="pri" id="nx" ${answered>=0?"":"disabled"}>${answered>=0?"Następne ›":"Wybierz odpowiedź"}</button></div></div>`;
   el.querySelectorAll("[data-o]").forEach(b=>b.onclick=()=>{if(answered>=0)return;answered=+b.dataset.o;mark(cur.id,curOpts[answered].ok);rLearn()});
   $("nx").onclick=()=>answered>=0&&nextQ()}
-  $("lx").onclick=()=>{location.hash="start"};$("lf").onclick=()=>{$("flt").hidden=!$("flt").hidden;scrollTo(0,0)}}
+  $("lx").onclick=()=>{location.hash="start"};$("lf").onclick=()=>{$("flt").hidden=!$("flt").hidden;ensureSub();scrollTo(0,0)}}
 $("fltOk").onclick=()=>{$("flt").hidden=true};
 ["fCat","fAct","fMode","fSrc"].forEach(i=>$(i).onchange=nextQ);
 document.addEventListener("keydown",e=>{if(!$("v-nauka").classList.contains("on")||e.target.matches("input,textarea,select"))return;
   const k=e.key.toUpperCase();const i="ABC123".indexOf(k)%3;if(i>=0&&answered<0&&cur&&"ABC123".includes(k)){answered=i;mark(cur.id,curOpts[i].ok);rLearn()}else if(e.key==="Enter"&&answered>=0)nextQ()});
 
 // ===== EGZAMIN PRÓBNY / BEZ KOŃCA =====
-let EX=null,EN=null,tick=null,lastEnd=null;
+let EX=null,EN=null,WL=null,tick=null,lastEnd=null;
 const fx=on=>document.body.classList.toggle("focus",on);
 const wpick=(arr,n)=>arr.map(q=>({q,k:Math.random()**(1/(1+3*(S.weak[q.id]||0)))})).sort((x,y)=>y.k-x.k).slice(0,n).map(x=>x.q);
 const okAt=(i)=>EX.ans[i]>=0&&EX.opts[i][EX.ans[i]].ok;
-function rExam(){const el=$("exam");
+function rExam(){const el=$("exam");ensureSub();
+  if(WL)return rWeak();
   if(EN)return rEndless();
   if(!EX){fx(false);const nw=Object.keys(S.weak).length;
     el.innerHTML=`<h2>Egzamin</h2><div class="grid">
@@ -1121,12 +1128,17 @@ function rExam(){const el=$("exam");
     <div class="card"><h3>Bez końca</h3><p>Pytania lecą bez przerwy. Po każdej odpowiedzi od razu widzisz poprawną.</p>
     <div class="filters" style="margin:0 0 14px"><label>Obszar<select id="enCat"><option value="">Wszystkie</option><option value="p">Przepisy</option><option value="b">BHP</option><option value="k">KPA</option></select></label><label>Źródło pytań<select id="enSrc"><option value="">Wbudowane i moje</option><option value="w">Tylko wbudowane</option><option value="m">Tylko moja baza</option></select></label></div>
     <button class="pri" id="enGo">Start</button>${lastEnd?`<p class="sm mut" style="margin-top:10px">Ostatnia sesja: ${lastEnd.ok}/${lastEnd.n} poprawnych, najdłuższa seria ${lastEnd.best}.</p>`:""}</div></div>
-    <div class="card" style="margin-top:14px"><div class="row" style="justify-content:space-between"><span><b>Trudne pytania: ${nw}</b><br><span class="sm mut">Błędne odpowiedzi są zapamiętywane i pojawiają się częściej, aż zaczniesz odpowiadać dobrze.</span></span>${nw?'<button id="wClr">Wyczyść listę trudnych</button>':""}</div></div>`;
+    <div class="card" style="margin-top:14px"><h3>Trudne pytania: ${nw}</h3><p class="sm mut" style="margin-top:0">Błędne odpowiedzi są zapamiętywane i pojawiają się częściej. Pytanie znika z listy po 1–3 dobrych odpowiedziach z rzędu.</p>
+    ${nw?`<div class="col"><button class="pri" id="wTest">Test z trudnych (${Math.min(60,nw)} pytań, ${Math.round(Math.min(60,nw)*1.5)} min)</button><button id="wEnd">Bez końca – tylko trudne</button><button id="wList">Lista trudnych pytań</button><button id="wClr">Wyczyść listę trudnych</button></div>`:'<p class="sm">Na razie brak trudnych pytań.</p>'}</div>`;
     $("exGo").onclick=startExam;$("enGo").onclick=()=>startEndless({cat:$("enCat").value,src:$("enSrc").value});
+    $("wTest")&&($("wTest").onclick=()=>startExam({weak:1}));$("wEnd")&&($("wEnd").onclick=()=>startEndless({weak:1}));$("wList")&&($("wList").onclick=()=>{WL={i:-1};rExam();scrollTo(0,0)});
     $("wClr")&&($("wClr").onclick=e=>{if(e.target.dataset.s){S.weak={};save();rExam()}else{e.target.dataset.s=1;e.target.textContent="Na pewno? Kliknij ponownie"}});return}
   fx(true);
   if(EX.done)return rResult();
   const un=EX.ans.filter(a=>a<0).length;
+  if(EX.quit){el.innerHTML=`<div class="fx"><div class="fxt"><span class="t">Przerwać egzamin?</span><span class="timer" id="tm"></span></div><div class="fxc"><h2>Przerwać egzamin?</h2><p>Odpowiedzi nie zostaną zapisane, a egzamin nie trafi do historii.</p></div>
+    <div class="fxb col"><button class="pri" id="qB">Wróć do egzaminu</button><button id="qX">Przerwij egzamin</button></div></div>`;
+    $("qB").onclick=()=>{EX.quit=0;rExam()};$("qX").onclick=()=>{clearInterval(tick);EX=null;rExam()};upTimer();return}
   if(EX.confirm){el.innerHTML=`<div class="fx"><div class="fxt"><span class="t">Koniec pytań</span><span class="timer" id="tm"></span></div><div class="fxc">
     <h2>Zakończyć egzamin?</h2><p>Odpowiedziano na <b>${EX.qs.length-un}</b> z ${EX.qs.length} pytań.${un?` Bez odpowiedzi: <b>${un}</b>. Pytanie bez odpowiedzi liczy się jako błędne.`:""}</p></div>
     <div class="fxb col">${un?'<button id="cU">Wróć do pytań bez odpowiedzi</button>':'<button id="cB">Wróć do pytań</button>'}<button class="pri" id="cF">Zakończ i pokaż wynik</button></div></div>`;
@@ -1138,25 +1150,26 @@ function rExam(){const el=$("exam");
   el.querySelectorAll("#exam .opt").forEach(b=>b.onclick=()=>{EX.ans[EX.i]=+b.dataset.o;rExam()});
   el.querySelectorAll("[data-j]").forEach(b=>b.onclick=()=>{EX.i=+b.dataset.j;EX.grid=0;rExam()});
   $("xl").onclick=()=>{EX.grid=!EX.grid;rExam()};
-  $("xq").onclick=e=>{if(e.currentTarget.dataset.s){clearInterval(tick);EX=null;rExam()}else{e.currentTarget.dataset.s=1;e.currentTarget.textContent="Przerwać? Kliknij ponownie"}};
+  $("xq").onclick=()=>{EX.grid=0;EX.quit=1;rExam()};
   $("gEnd")&&($("gEnd").onclick=()=>{EX.grid=0;EX.confirm=1;rExam()});
   $("pv")&&($("pv").onclick=()=>{EX.i--;rExam()});
   $("nv")&&($("nv").onclick=()=>{if(last)EX.confirm=1;else EX.i++;rExam()});
   upTimer()}
-function startExam(){const f=+$("exLen").value,src=$("exSrc").value;const P=Q.filter(q=>!src||q.src===src);
+function startExam(o){o=o||{};if(o.weak){const W=shuf(Q.filter(q=>S.weak[q.id])).slice(0,60);if(!W.length)return;startWith(W,W.length*1.5*6e4,"Test z trudnych");return}
+  const f=+$("exLen").value,src=$("exSrc").value;const P=Q.filter(q=>!src||q.src===src);
   const need={p:Math.round(42*f),b:Math.round(12*f),k:Math.round(6*f)};let qs=[];
   for(const c in need)qs=qs.concat(wpick(P.filter(q=>q.cat===c),need[c]));
   const tot=Math.round(60*f);if(qs.length<tot)qs=qs.concat(wpick(P.filter(q=>!qs.includes(q)),tot-qs.length));
   if(!qs.length){$("exMsg").textContent="Brak pytań w wybranym źródle.";return}
-  qs=shuf(qs);
-  EX={qs,opts:qs.map(q=>shuf(q.a.map((t,i)=>({t,ok:i===0})))),ans:qs.map(()=>-1),i:0,end:Date.now()+90*60e3*f,need:Math.ceil(qs.length*.75)};
+  startWith(shuf(qs),90*60e3*f,"")}
+function startWith(qs,ms,label){EX={qs,label,opts:qs.map(q=>shuf(q.a.map((t,i)=>({t,ok:i===0})))),ans:qs.map(()=>-1),i:0,end:Date.now()+ms,need:Math.ceil(qs.length*.75)};
   clearInterval(tick);tick=setInterval(upTimer,1000);rExam();scrollTo(0,0)}
 function upTimer(){if(!EX||EX.done)return clearInterval(tick);const t=Math.max(0,EX.end-Date.now());const el=$("tm");
   if(el){el.textContent=Math.floor(t/6e4)+":"+String(Math.floor(t/1e3)%60).padStart(2,"0");el.classList.toggle("low",t<5*6e4)}if(!t)finishExam()}
 function finishExam(){clearInterval(tick);EX.done=1;EX.confirm=0;EX.ok=EX.qs.filter((_,i)=>okAt(i)).length;
   EX.qs.forEach((q,i)=>mark(q.id,okAt(i)));
   EX.wrong=EX.qs.map((_,i)=>i).filter(i=>!okAt(i));
-  const d=new Date();S.hist.push({d:d.toLocaleDateString("pl-PL")+" "+d.toLocaleTimeString("pl-PL",{hour:"2-digit",minute:"2-digit"}),ok:EX.ok,n:EX.qs.length,need:EX.need});save();EX.rv=-1;rResult();scrollTo(0,0)}
+  const d=new Date();S.hist.push({d:(EX.label?"Trudne · ":"")+d.toLocaleDateString("pl-PL")+" "+d.toLocaleTimeString("pl-PL",{hour:"2-digit",minute:"2-digit"}),ok:EX.ok,n:EX.qs.length,need:EX.need});save();EX.rv=-1;rResult();scrollTo(0,0)}
 function rResult(){const el=$("exam"),pass=EX.ok>=EX.need;
   if(EX.rv>=0){const L=EX.list,k=EX.rv,i=L[k],q=EX.qs[i],w=!!S.weak[q.id];
     el.innerHTML=`<div class="fx"><div class="fxt"><button id="rc">✕</button><span class="t">${EX.lname} ${k+1}/${L.length}</span><span class="sm">nr ${i+1}</span></div>
@@ -1167,7 +1180,7 @@ function rResult(){const el=$("exam"),pass=EX.ok>=EX.need;
     $("rw").onclick=()=>{if(S.weak[q.id])delete S.weak[q.id];else S.weak[q.id]=2;save();rResult()};
     $("rp").onclick=()=>{EX.rv--;rResult()};$("rn").onclick=()=>{if(k<L.length-1)EX.rv++;else EX.rv=-1;rResult()};return}
   const nw=EX.wrong.filter(i=>S.weak[EX.qs[i].id]).length;
-  el.innerHTML=`<div class="fx"><div class="fxt"><button id="rx">✕</button><span class="t">Wynik egzaminu</span></div><div class="fxc">
+  el.innerHTML=`<div class="fx"><div class="fxt"><button id="rx">✕</button><span class="t">Wynik${EX.label?" – "+EX.label:" egzaminu"}</span></div><div class="fxc">
   <div class="res">${EX.ok}/${EX.qs.length}</div><p style="font-size:20px;margin:.3em 0"><b>${pass?"ZALICZONY":"NIEZALICZONY"}</b></p><p class="mut" style="margin:0 0 12px">Próg: ${EX.need} poprawnych (75%). Błędne: ${EX.wrong.length}.</p>
   ${["p","b","k"].map(c=>{const ix=EX.qs.map((q,i)=>q.cat===c?i:-1).filter(i=>i>=0);if(!ix.length)return"";const ok=ix.filter(okAt).length;return`<div class="brow"><span>${CATN[c]}</span><div class="bar"><i style="width:${ok/ix.length*100}%"></i></div><b>${ok}/${ix.length}</b></div>`}).join("")}
   ${EX.wrong.length?`<p class="sm" style="margin-top:12px">${nw} błędnych pytań zapamiętano jako trudne. Będą częściej pojawiać się w kolejnych egzaminach.</p>`:""}
@@ -1175,15 +1188,28 @@ function rResult(){const el=$("exam"),pass=EX.ok>=EX.need;
   <div class="fxb"><button id="rE">Bez końca</button><button class="pri" id="again">Nowy egzamin</button></div></div>`;
   const rev=(l,n)=>{EX.list=l;EX.lname=n;EX.rv=0;rResult()};
   $("rW")&&($("rW").onclick=()=>rev(EX.wrong,"Błędne"));$("rA").onclick=()=>rev(EX.qs.map((_,i)=>i),"Pytanie");
-  $("rx").onclick=()=>{EX=null;rExam()};$("again").onclick=()=>{EX=null;rExam()};$("rE").onclick=()=>{EX=null;startEndless({})}}
-function startEndless(o){EN={cat:o.cat||"",src:o.src||"",n:0,ok:0,s:0,best:0,recent:[]};nextEnd()}
-function nextEnd(){let P=Q.filter(q=>(!EN.cat||q.cat===EN.cat)&&(!EN.src||q.src===EN.src));if(!P.length)P=Q;
+  $("rx").onclick=()=>{EX=null;rExam()};$("again").onclick=()=>{EX=null;rExam()};$("rE").onclick=()=>{EX=null;startEndless({})};
+  if(EX.wrong.length){const b=document.createElement("button");b.textContent="Test tylko z błędnych ("+EX.wrong.length+")";b.style.width="100%";b.onclick=()=>{const W=EX.wrong.map(i=>EX.qs[i]);startWith(shuf(W),W.length*1.5*6e4,"Powtórka błędnych")};el.querySelector(".fxc .col").append(b)}}
+function rWeak(){fx(true);const el=$("exam"),L=Q.filter(q=>S.weak[q.id]);
+  if(WL.i>=0){const q=WL.q,w=!!S.weak[q.id];
+    el.innerHTML=`<div class="fx"><div class="fxt"><button id="wb">✕</button><span class="t">Trudne pytanie</span></div><div class="fxc">${qHTML(q,WL.opts,-1,true)}
+    <p class="sm mut">Błędnych odpowiedzi: ${st(q.id).n-st(q.id).ok} z ${st(q.id).n}.</p></div>
+    <div class="fxb"><button id="wr">${w?"Usuń z trudnych":"Przywróć do trudnych"}</button><button class="pri" id="wn">Lista ›</button></div></div>`;
+    $("wb").onclick=$("wn").onclick=()=>{WL.i=-1;rExam()};$("wr").onclick=()=>{if(S.weak[q.id])delete S.weak[q.id];else S.weak[q.id]=2;save();rExam()};return}
+  el.innerHTML=`<div class="fx"><div class="fxt"><button id="wb">✕</button><span class="t">Trudne pytania (${L.length})</span></div><div class="fxc">${L.length?`<div class="wl">${L.map(q=>`<button data-w="${q.id}"><span class="sm mut">${CATN[q.cat]||""} · ${esc(short[q.act]||q.act)}</span><span>${esc(q.q)}</span></button>`).join("")}</div>`:"<p>Brak trudnych pytań.</p>"}</div>
+  ${L.length?`<div class="fxb"><button class="pri" id="wt">Test z tych pytań</button></div>`:""}</div>`;
+  $("wb").onclick=()=>{WL=null;rExam()};$("wt")&&($("wt").onclick=()=>{WL=null;startExam({weak:1})});
+  el.querySelectorAll("[data-w]").forEach(b=>b.onclick=()=>{const q=Q.find(x=>x.id===b.dataset.w);WL={i:1,q,opts:q.a.map((t,i)=>({t,ok:i===0}))};rExam();scrollTo(0,0)})}
+function startEndless(o){EN={cat:o.cat||"",src:o.src||"",weak:!!o.weak,n:0,ok:0,s:0,best:0,recent:[]};nextEnd()}
+function nextEnd(){let P=Q.filter(q=>(!EN.cat||q.cat===EN.cat)&&(!EN.src||q.src===EN.src)&&(!EN.weak||S.weak[q.id]));if(EN.weak&&!P.length){EN.q=null;rExam();return}if(!P.length)P=Q;
   const lim=Math.min(15,Math.floor(P.length/2));const R=P.filter(q=>!EN.recent.includes(q.id));
   const q=wpick(R.length?R:P,1)[0];EN.recent.push(q.id);while(EN.recent.length>lim)EN.recent.shift();
   EN.q=q;EN.opts=shuf(q.a.map((t,i)=>({t,ok:i===0})));EN.ans=-1;rExam();scrollTo(0,0)}
 function ansEnd(i){if(EN.ans>=0)return;EN.ans=i;const ok=EN.opts[i].ok;mark(EN.q.id,ok);EN.n++;if(ok){EN.ok++;EN.s++;EN.best=Math.max(EN.best,EN.s)}else EN.s=0;rExam()}
 function rEndless(){fx(true);const el=$("exam"),a=EN.ans>=0;
-  el.innerHTML=`<div class="fx"><div class="fxt"><button id="ex">✕</button><span class="t">Bez końca</span><span class="sm"><b>${EN.ok}/${EN.n}</b> · seria ${EN.s}</span></div>
+  if(!EN.q){el.innerHTML=`<div class="fx"><div class="fxt"><button id="ex">✕</button><span class="t">Bez końca – trudne</span></div><div class="fxc"><h2>Brak trudnych pytań</h2><p>Wszystkie trudne pytania zostały opanowane. Wynik: ${EN.ok}/${EN.n}.</p></div><div class="fxb"><button class="pri" id="exM">Wróć do menu</button></div></div>`;
+    $("ex").onclick=$("exM").onclick=()=>{lastEnd={ok:EN.ok,n:EN.n,best:EN.best};EN=null;rExam()};return}
+  el.innerHTML=`<div class="fx"><div class="fxt"><button id="ex">✕</button><span class="t">Bez końca${EN.weak?" – trudne":""}</span><span class="sm"><b>${EN.ok}/${EN.n}</b> · seria ${EN.s}</span></div>
   <div class="fxc">${qHTML(EN.q,EN.opts,EN.ans,a)}</div>
   <div class="fxb"><button class="pri" id="en" ${a?"":"disabled"}>${a?"Następne ›":"Wybierz odpowiedź"}</button></div></div>`;
   el.querySelectorAll("#exam .opt").forEach(b=>b.onclick=()=>ansEnd(+b.dataset.o));
@@ -1233,7 +1259,7 @@ function aiHTML(o){const st=OR.ai[o.id];if(st&&st.busy)return`<div class="chk"><
   const L=(t,a)=>Array.isArray(a)&&a.length?`<div class="sm"><b>${t}</b><ul>${a.map(x=>`<li>${esc(x)}</li>`).join("")}</ul></div>`:"";
   return`<div class="chk"><b>Ocena Claude: ${esc(v.ocena)}/5 · ${esc(v.werdykt||"")}</b>${L("Dobrze:",v.mocne)}${L("Zabrakło:",v.braki)}${L("Błędy:",v.bledy)}${v.wskazowka?`<div class="sm"><b>Do powtórki:</b> ${esc(v.wskazowka)}</div>`:""}<div class="sm mut">Ocena pomocnicza – Claude może się mylić; podstawy prawne sprawdzaj w ISAP.</div></div>`}
 
-function rOral(){const el=$("oral");
+function rOral(){const el=$("oral");ensureSub();
   const tab=OR?.mode||"menu";
   if(tab==="menu"){el.innerHTML=`<h2>Część ustna</h2><div class="grid">
    <div class="card"><h3>Symulacja egzaminu</h3><p>Losujesz zestaw 3 pytań, komisja zadaje 2 pytania o Twój projekt i praktykę. Masz do 25 minut na przygotowanie, potem odpowiadasz. Odpowiedź sprawdzisz słowami kluczowymi albo oceną Claude.</p><button class="pri" id="oSim">Losuj zestaw</button></div>
